@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -18,6 +19,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    /** 权限不足：必须先于 RuntimeException 处理，否则会被当作业务异常吞掉。 */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ApiResult<Void> handleAccessDenied(AccessDeniedException e) {
+        log.warn("权限不足: {}", e.getMessage());
+        return new ApiResult<>(403, "无权限执行此操作", null);
+    }
 
     /** 业务校验失败：Service 抛的 RuntimeException 都是这类，属于预期内的提示。 */
     @ExceptionHandler(RuntimeException.class)

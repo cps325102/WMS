@@ -2,6 +2,7 @@ package com.example.wms.controller;
 
 import com.example.wms.dto.ApiResult;
 import com.example.wms.service.InventoryMonitorService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
@@ -37,11 +38,14 @@ public class InventoryMonitorController {
         return ApiResult.success(monitorService.listAlertConfigs());
     }
 
+    /** 预警阈值配置属于管理动作，仅管理员可改。 */
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/alerts/configs")
     public ApiResult<?> saveAlertConfig(@RequestBody Map<String, Object> body) {
         return ApiResult.success(monitorService.saveAlertConfig(body));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/alerts/configs/{id}")
     public ApiResult<?> deleteAlertConfig(@PathVariable Long id) {
         monitorService.deleteAlertConfig(id);

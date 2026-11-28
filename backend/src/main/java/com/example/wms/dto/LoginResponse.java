@@ -4,14 +4,16 @@ public class LoginResponse {
     private String token;
     private String username;
     private String nickname;
+    private String role;
 
     public LoginResponse() {
     }
 
-    public LoginResponse(String token, String username, String nickname) {
+    public LoginResponse(String token, String username, String nickname, String role) {
         this.token = token;
         this.username = username;
         this.nickname = nickname;
+        this.role = role;
     }
 
     public String getToken() {
@@ -36,5 +38,13 @@ public class LoginResponse {
 
     public void setNickname(String nickname) {
         this.nickname = nickname;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
     }
 }

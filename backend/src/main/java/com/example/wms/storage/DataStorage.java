@@ -180,7 +180,7 @@ public class DataStorage {
 
     public Map<String, Object> saveItem(Map<String, Object> row) {
         return save("inbound_order_items", row,
-                "order_id,material_id,plan_qty,received_qty,batch_no,location_id,warehouse_id,status".split(","));
+                "order_id,material_id,plan_qty,received_qty,batch_no,expiry_date,location_id,warehouse_id,status".split(","));
     }
 
     public void deleteItem(Long id) {
@@ -218,7 +218,7 @@ public class DataStorage {
     public Map<String, Object> saveKanban(Map<String, Object> row) {
         return save("kanbans", row,
                 ("kanban_code,order_id,order_item_id,material_id,plan_qty,received_qty,warehouse_id,location_id,"
-                        + "batch_no,status,print_count,package_info,last_print_time").split(","));
+                        + "batch_no,expiry_date,status,print_count,package_info,last_print_time").split(","));
     }
 
     public void deleteKanban(Long id) {
@@ -264,7 +264,7 @@ public class DataStorage {
         if (row.containsKey("batchNo") && row.get("batchNo") == null) row.put("batchNo", "");
         if (row.containsKey("batch_no") && row.get("batch_no") == null) row.put("batch_no", "");
         return save("inventories", row,
-                "material_id,warehouse_id,location_id,batch_no,qty,frozen_qty,package_qty,status".split(","));
+                "material_id,warehouse_id,location_id,batch_no,expiry_date,qty,frozen_qty,package_qty,status".split(","));
     }
 
     public void deleteInventory(Long id) {

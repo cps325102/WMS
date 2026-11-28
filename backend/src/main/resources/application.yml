@@ -27,6 +27,13 @@ spring:
       encoding: UTF-8
       continue-on-error: false
 
+wms:
+  jwt:
+    # HS512 签名密钥（不少于 64 字节）。生产环境必须通过环境变量覆盖默认开发密钥
+    secret: ${WMS_JWT_SECRET:WmsDemoJwtSigningKey-DO-NOT-USE-IN-PROD-0123456789abcdef-0123456789abcdef}
+    # token 有效期（分钟），过期后需重新登录
+    expire-minutes: ${WMS_JWT_EXPIRE_MINUTES:120}
+
 logging:
   level:
     root: info

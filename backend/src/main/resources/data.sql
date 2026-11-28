@@ -236,7 +236,7 @@ INSERT IGNORE INTO locations (id,warehouse_id,code,name,area,shelf,layer) VALUES
 INSERT IGNORE INTO locations (id,warehouse_id,code,name,area,shelf,layer) VALUES (5029, 4010, 'KW-BJA-B01', '备件B区01库位', 'B', 02, 1);
 INSERT IGNORE INTO locations (id,warehouse_id,code,name,area,shelf,layer) VALUES (5030, 4010, 'KW-BJA-C01', '备件C区01库位', 'C', 03, 1);
 
--- users: 3 行
-INSERT IGNORE INTO users (username,password,nickname,role) VALUES ('admin', '123456', '系统管理员', 'admin');
-INSERT IGNORE INTO users (username,password,nickname,role) VALUES ('zhangsan', '123456', '张三', 'operator');
-INSERT IGNORE INTO users (username,password,nickname,role) VALUES ('lisi', '123456', '李四', 'operator');
+-- users: 3 行（口令均为 123456 的 BCrypt 散列，每用户独立盐值）
+INSERT IGNORE INTO users (username,password,nickname,role) VALUES ('admin', '$2b$10$msyfMOaUiaK0y9IntnuMXOHvzdDuFpFFG/Hs4HUen71JB7YRt70mK', '系统管理员', 'admin');
+INSERT IGNORE INTO users (username,password,nickname,role) VALUES ('zhangsan', '$2b$10$t8ehNEtLzsuecm8S2sdyW.V4fNnM8kAb0bApZBmk75MF.NKekKJly', '张三', 'operator');
+INSERT IGNORE INTO users (username,password,nickname,role) VALUES ('lisi', '$2b$10$e5vPNhbBgvtZOVKoaGJiE.OJnN1ExOoQo2S90FhEzYdF/FOMuojem', '李四', 'operator');

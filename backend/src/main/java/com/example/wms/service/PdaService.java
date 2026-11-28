@@ -1,6 +1,8 @@
 package com.example.wms.service;
 
+import com.example.wms.security.JwtService;
 import com.example.wms.storage.DataStorage;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -10,13 +12,26 @@ import java.util.stream.Collectors;
 @Service
 public class PdaService {
     private final DataStorage storage;
-    public PdaService(DataStorage storage) { this.storage = storage; }
+    private final FifoConfigService fifoConfigService;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+
+    public PdaService(DataStorage storage, FifoConfigService fifoConfigService,
+                      PasswordEncoder passwordEncoder, JwtService jwtService) {
+        this.storage = storage;
+        this.fifoConfigService = fifoConfigService;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+    }
 
     public Map<String, Object> login(String username, String password) {
         Map<String, Object> user = storage.findUserByUsername(username);
-        if (user == null || !"123456".equals(password)) throw new RuntimeException("用户名或密码错误");
+        String stored = user == null || user.get("password") == null ? "" : user.get("password").toString();
+        if (user == null || !passwordEncoder.matches(password, stored)) {
+            throw new RuntimeException("用户名或密码错误");
+        }
         Map<String, Object> r = new LinkedHashMap<>();
-        r.put("token", "pda-token-" + UUID.randomUUID().toString().substring(0, 8));
+        r.put("token", jwtService.generate(user));
         r.put("username", username);
         r.put("userId", user.get("id"));
         return r;
@@ -75,6 +90,7 @@ public class PdaService {
             inv.put("locationId", locationId);
             inv.put("locationName", kanban.get("locationName"));
             inv.put("batchNo", batch);
+            inv.put("expiryDate", kanban.get("expiryDate"));
             inv.put("qty", BigDecimal.ZERO);
         }
         BigDecimal beforeQty = toBigDecimal(inv.get("qty"));
@@ -111,7 +127,7 @@ public class PdaService {
                 List<Map<String, Object>> invs = storage.findAllInventories().stream()
                         .filter(inv -> Objects.equals(toLong(inv.get("materialId")), materialId))
                         .filter(inv -> toBigDecimal(inv.get("qty")).compareTo(BigDecimal.ZERO) > 0)
-                        .sorted((a, b) -> safeToString(a.get("batchNo")).compareTo(safeToString(b.get("batchNo"))))
+                        .sorted(fifoConfigService.inventoryComparator())
                         .collect(Collectors.toList());
                 for (Map<String, Object> inv : invs) {
                     Map<String, Object> task = new LinkedHashMap<>();

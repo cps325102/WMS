@@ -150,6 +150,7 @@ CREATE TABLE IF NOT EXISTS inbound_order_items (
     plan_qty     DECIMAL(12,2) NOT NULL DEFAULT 0      COMMENT '计划数量',
     received_qty DECIMAL(12,2) NOT NULL DEFAULT 0      COMMENT '已入库数量',
     batch_no     VARCHAR(100)  NULL                    COMMENT '批次号',
+    expiry_date  DATE          NULL                    COMMENT '效期，批次级属性，供 FEFO 使用',
     location_id  BIGINT        NULL                    COMMENT '收货库位',
     warehouse_id BIGINT        NULL                    COMMENT '收货仓库',
     status       VARCHAR(20)   NOT NULL DEFAULT '待入库',
@@ -182,6 +183,7 @@ CREATE TABLE IF NOT EXISTS kanbans (
     warehouse_id    BIGINT        NULL,
     location_id     BIGINT        NULL,
     batch_no        VARCHAR(100)  NULL,
+    expiry_date     DATE          NULL                COMMENT '效期，随批次流转',
     status          VARCHAR(20)   NOT NULL DEFAULT '未打印',
     print_count     INT           NOT NULL DEFAULT 0,
     package_info    VARCHAR(50)   NULL                 COMMENT '包装序号，如 2/6',
@@ -219,6 +221,7 @@ CREATE TABLE IF NOT EXISTS inventories (
     warehouse_id BIGINT        NOT NULL                COMMENT '所在仓库',
     location_id  BIGINT        NOT NULL                COMMENT '所在库位',
     batch_no     VARCHAR(100)  NOT NULL DEFAULT ''     COMMENT '批次号',
+    expiry_date  DATE          NULL                    COMMENT '效期，FEFO 策略依据',
     qty          DECIMAL(12,2) NOT NULL DEFAULT 0      COMMENT '库存数量',
     frozen_qty   DECIMAL(12,2) NOT NULL DEFAULT 0      COMMENT '封存数量',
     package_qty  DECIMAL(12,2) NOT NULL DEFAULT 0      COMMENT '转包后包装容量',
@@ -472,15 +475,15 @@ CREATE TABLE IF NOT EXISTS alert_configs (
 
 CREATE TABLE IF NOT EXISTS fifo_configs (
     id         BIGINT      NOT NULL AUTO_INCREMENT,
-    mode       VARCHAR(20) NOT NULL                   COMMENT 'strict=严格先进先出 loose=宽松',
+    mode       VARCHAR(20) NOT NULL                   COMMENT 'strict=严格先进先出（批次升序） loose=拣货效率优先（大批次优先） fefo=先到期先出（效期升序）',
     active     CHAR(1)     NOT NULL DEFAULT 'N'       COMMENT 'Y=当前生效配置，同一时刻只应有一条 Y',
     created_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_fifo_active (active),
-    CONSTRAINT ck_fifo_mode CHECK (mode IN ('strict', 'loose')),
+    CONSTRAINT ck_fifo_mode CHECK (mode IN ('strict', 'loose', 'fefo')),
     CONSTRAINT ck_fifo_active CHECK (active IN ('Y', 'N'))
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '出库先进先出策略配置';
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '出库批次策略配置';
 
 CREATE TABLE IF NOT EXISTS pda_caches (
     id          BIGINT       NOT NULL AUTO_INCREMENT,

@@ -6,6 +6,7 @@ public class MenuItem {
     private String title;
     private String path;
     private String icon;
+    private boolean adminOnly;
     private List<MenuItem> children;
 
     public MenuItem() {
@@ -17,10 +18,25 @@ public class MenuItem {
         this.icon = icon;
     }
 
+    /** 仅管理员可见的菜单项。 */
+    public static MenuItem adminOnly(String title, String path, String icon) {
+        MenuItem item = new MenuItem(title, path, icon);
+        item.adminOnly = true;
+        return item;
+    }
+
     public MenuItem(String title, String icon, List<MenuItem> children) {
         this.title = title;
         this.icon = icon;
         this.children = children;
+    }
+
+    public boolean isAdminOnly() {
+        return adminOnly;
+    }
+
+    public void setAdminOnly(boolean adminOnly) {
+        this.adminOnly = adminOnly;
     }
 
     public String getTitle() {

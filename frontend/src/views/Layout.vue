@@ -1,7 +1,9 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { getMenuList } from '@/api/menu'
+import { logout as logoutApi } from '@/api/auth'
 import { useTabsStore } from '@/stores/tabs'
 
 const route = useRoute()
@@ -9,6 +11,7 @@ const router = useRouter()
 const tabsStore = useTabsStore()
 const menus = ref([])
 const userInfo = computed(() => JSON.parse(localStorage.getItem('userInfo') || '{}'))
+const roleText = computed(() => ({ admin: '管理员', operator: '操作员' }[userInfo.value.role] || '用户'))
 
 // 扁平化菜单（用于路径匹配）
 const flatMenus = computed(() => {
@@ -47,9 +50,15 @@ const handleTabRemove = path => {
   router.push(tabsStore.activePath)
 }
 
-const logout = () => {
+const logout = async () => {
+  try {
+    await logoutApi()
+  } catch (e) {
+    // token 已失效时登出接口报错也无妨，继续清理本地登录态
+  }
   localStorage.removeItem('token')
   localStorage.removeItem('userInfo')
+  ElMessage.success('已退出登录')
   router.push('/login')
 }
 
@@ -123,7 +132,8 @@ onMounted(async () => {
       <el-header class="header">
         <div>汽车物流信息系统方向开发实训</div>
         <div class="user-area">
-          <span>{{ userInfo.nickname || '管理员' }}</span>
+          <span>{{ userInfo.nickname || '用户' }}</span>
+          <el-tag size="small" :type="userInfo.role === 'admin' ? 'danger' : 'info'">{{ roleText }}</el-tag>
           <el-button type="primary" link @click="logout">退出登录</el-button>
         </div>
       </el-header>

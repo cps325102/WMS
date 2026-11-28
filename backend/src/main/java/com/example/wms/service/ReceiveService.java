@@ -77,6 +77,7 @@ public class ReceiveService {
             inventory.put("locationId", locationId);
             inventory.put("locationName", kanban.get("locationName"));
             inventory.put("batchNo", batchNo);
+            inventory.put("expiryDate", kanban.get("expiryDate"));
             inventory.put("qty", BigDecimal.ZERO);
         }
         BigDecimal beforeQty = new BigDecimal(inventory.get("qty").toString());

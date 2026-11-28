@@ -83,7 +83,7 @@ WMS
 
 ## 技术栈
 
-后端：Spring Boot 3、Java 17、Maven、Spring JDBC、MySQL 8
+后端：Spring Boot 3、Java 17、Maven、Spring Security（JWT + RBAC）、Spring JDBC、MySQL 8
 
 前端：Vue 3、Vite、Element Plus、Vue Router、Pinia、Axios
 
@@ -122,9 +122,12 @@ MySQL 8.0，库名 `wms`，字符集 `utf8mb4`。表结构见 [backend/src/main/
 
 ## 测试账号
 
-用户名：admin
+| 用户名 | 密码 | 角色 | 权限差异 |
+| --- | --- | --- | --- |
+| admin | 123456 | 管理员 | 全部功能：删除主数据、切换出库策略、修改预警阈值 |
+| zhangsan | 123456 | 操作员 | 业务作业：出入库、封存转包、扫码，无管理权限 |
 
-密码：123456
+登录后后端签发 JWT（默认 2 小时有效），所有业务接口校验 token，登出后 token 立即失效（黑名单）。口令使用 BCrypt 散列存储，`SecurityBootstrap` 会在启动时自动把历史遗留的明文口令迁移为散列。
 
 ## 启动方式
 
@@ -169,6 +172,32 @@ WMS_DB_NAME=wms
 WMS_DB_USER=wms
 WMS_DB_PASSWORD=Wms@2026
 ```
+
+JWT 配置同样支持环境变量覆盖（生产部署必须替换默认签名密钥）：
+
+```bash
+WMS_JWT_SECRET=你的至少64字节随机密钥
+WMS_JWT_EXPIRE_MINUTES=120
+```
+
+## 认证与权限
+
+- 登录接口 `POST /api/auth/login` 签发 JWT（HS512），其余业务接口一律要求 `Authorization: Bearer <token>`。
+- 角色分管理员（admin）与操作员（operator）：删除主数据、切换出库策略、修改预警阈值等管理动作用 `@PreAuthorize("hasRole('ADMIN')")` 收口，操作员越权调用返回 403。
+- 菜单在服务端按角色过滤，操作员看不到也调不通管理页面。
+- 登出接口把当前 token 的 jti 放入黑名单直至自然过期；黑名单为内存实现，多实例部署时替换为 Redis 即可（见 `security/TokenBlacklist`）。
+
+## 出库批次策略
+
+`FifoConfigService` 集中定义三种扣减顺序，出库执行、拣货指引与 PDA 拣货任务共用同一比较器：
+
+| 模式 | 扣减顺序 | 适用场景 |
+| --- | --- | --- |
+| strict 严格 FIFO | 批次号升序，先入库必先出 | 批次追溯合规 |
+| loose 宽松模式 | 可用量大的批次优先，减少拣货次数 | 日常效率优先 |
+| fefo 先到期先出 | 效期升序，无效期批次排最后 | 有保质期的物料 |
+
+效期字段从入库明细（`expiry_date`）随看板流转到库存，创建入库单时按批次填写。
 
 ### 3. 前端
 

@@ -94,6 +94,7 @@ public class KanbanService {
         kanban.put("locationId", item.get("locationId"));
         kanban.put("locationName", item.get("locationName"));
         kanban.put("batchNo", item.get("batchNo"));
+        kanban.put("expiryDate", item.get("expiryDate"));
         kanban.put("status", "未打印");
         kanban.put("printCount", 0);
         kanban.put("packageInfo", currentPackage + "/" + totalPackages);

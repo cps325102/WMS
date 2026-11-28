@@ -2,6 +2,7 @@ package com.example.wms.controller;
 
 import com.example.wms.dto.ApiResult;
 import com.example.wms.service.BasicDataService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -39,6 +40,8 @@ public class BasicController {
         };
     }
 
+    /** 删除主数据影响面大（外键、库存引用），仅管理员可操作。 */
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{type}/delete/{id}")
     public ApiResult<?> delete(@PathVariable String type, @PathVariable Long id) {
         switch (type) {

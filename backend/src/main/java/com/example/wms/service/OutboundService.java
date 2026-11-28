@@ -16,9 +16,11 @@ import java.util.stream.Collectors;
 public class OutboundService {
     private static final Logger log = LoggerFactory.getLogger(OutboundService.class);
     private final DataStorage storage;
+    private final FifoConfigService fifoConfigService;
 
-    public OutboundService(DataStorage storage) {
+    public OutboundService(DataStorage storage, FifoConfigService fifoConfigService) {
         this.storage = storage;
+        this.fifoConfigService = fifoConfigService;
     }
 
     // ==================== 出库单 CRUD ====================
@@ -157,17 +159,11 @@ public class OutboundService {
             // 扣减前总库存
             BigDecimal beforeTotal = getTotalInventoryForMaterial(materialId);
 
-            // 获取该物料所有有库存的记录，按批次升序
+            // 获取该物料所有有库存的记录，按当前出库策略排序（strict=批次升序 / loose=大批次优先 / fefo=效期升序）
             List<Map<String, Object>> inventories = storage.findAllInventories().stream()
                     .filter(inv -> Objects.equals(toLong(inv.get("materialId")), materialId))
                     .filter(inv -> availableQty(inv).compareTo(BigDecimal.ZERO) > 0)
-                    .sorted((a, b) -> {
-                        String batchA = safeToString(a.get("batchNo"));
-                        String batchB = safeToString(b.get("batchNo"));
-                        if (batchA.isEmpty()) return 1;
-                        if (batchB.isEmpty()) return -1;
-                        return batchA.compareTo(batchB);
-                    })
+                    .sorted(fifoConfigService.inventoryComparator())
                     .collect(Collectors.toList());
 
             if (inventories.isEmpty()) {
@@ -182,6 +178,7 @@ public class OutboundService {
                 BigDecimal deduct = remaining.min(availableQty(inv));
                 BigDecimal newQty = currentQty.subtract(deduct);
                 inv.put("qty", newQty);
+                inv.put("deductQty", deduct);
                 storage.saveInventory(inv);
                 remaining = remaining.subtract(deduct);
                 usedInventories.add(inv);
@@ -209,7 +206,7 @@ public class OutboundService {
             item.put("status", newShipped.compareTo(planQty) >= 0 ? "已完成" : "部分出库");
             storage.saveOutboundItem(item);
 
-            // 记录流水
+            // 记录流水：把实际扣减的批次明细写进备注，保证批次级可追溯
             Map<String, Object> record = new LinkedHashMap<>();
             record.put("recordNo", generateNo("LS"));
             record.put("businessType", "出库");
@@ -222,7 +219,7 @@ public class OutboundService {
             record.put("afterQty", afterTotal);
             record.put("operator", "system");
             record.put("operateTime", now());
-            record.put("remark", "先进先出自动出库");
+            record.put("remark", "策略出库(" + fifoConfigService.activeMode() + ") " + batchSummary(usedInventories));
             storage.saveRecord(record);
 
             // 更新关联的入库看板状态
@@ -283,13 +280,7 @@ public class OutboundService {
         return storage.findAllInventories().stream()
                 .filter(inv -> Objects.equals(toLong(inv.get("materialId")), materialId))
                 .filter(inv -> availableQty(inv).compareTo(BigDecimal.ZERO) > 0)
-                .sorted((a, b) -> {
-                    String batchA = safeToString(a.get("batchNo"));
-                    String batchB = safeToString(b.get("batchNo"));
-                    if (batchA.isEmpty()) return 1;
-                    if (batchB.isEmpty()) return -1;
-                    return batchA.compareTo(batchB);
-                })
+                .sorted(fifoConfigService.inventoryComparator())
                 .collect(Collectors.toList());
     }
 
@@ -381,7 +372,7 @@ public class OutboundService {
             List<Map<String, Object>> invs = storage.findAllInventories().stream()
                     .filter(inv -> Objects.equals(toLong(inv.get("materialId")), materialId))
                     .filter(inv -> availableQty(inv).compareTo(BigDecimal.ZERO) > 0)
-                    .sorted((a, b) -> safeToString(a.get("batchNo")).compareTo(safeToString(b.get("batchNo"))))
+                    .sorted(fifoConfigService.inventoryComparator())
                     .collect(Collectors.toList());
             for (Map<String, Object> inv : invs) {
                 Map<String, Object> task = new LinkedHashMap<>();
@@ -433,6 +424,18 @@ public class OutboundService {
 
     private BigDecimal availableQty(Map<String, Object> inv) {
         return toBigDecimal(inv.get("qty")).subtract(toBigDecimal(inv.get("frozenQty"))).max(BigDecimal.ZERO);
+    }
+
+    /** 把实际扣减的批次明细拼成可读摘要，如 [PC-A×3, PC-B×2]。 */
+    private String batchSummary(List<Map<String, Object>> usedInventories) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < usedInventories.size(); i++) {
+            Map<String, Object> inv = usedInventories.get(i);
+            if (i > 0) sb.append(", ");
+            sb.append(safeToString(inv.get("batchNo"))).append("×")
+              .append(safeToString(inv.get("deductQty")));
+        }
+        return sb.append("]").toString();
     }
 
     private String generateNo(String prefix) {

@@ -51,6 +51,9 @@ const handleLogin = async () => {
           </el-input>
         </el-form-item>
         <el-button type="primary" :loading="loading" class="login-button" @click="handleLogin">登录</el-button>
+        <div style="margin-top:12px;font-size:12px;color:#909399;text-align:center">
+          测试账号：admin（管理员）/ zhangsan（操作员），密码均为 123456
+        </div>
       </el-form>
     </el-card>
   </div>

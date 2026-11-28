@@ -73,6 +73,7 @@ public class InboundOrderService {
         item.put("locationName", location == null ? "" : safeGet(location, "name"));
 
         item.put("batchNo", body.getOrDefault("batchNo", generateNo("PC")));
+        item.put("expiryDate", body.get("expiryDate"));
         item.put("status", "待入库");
         storage.saveItem(item);
     }

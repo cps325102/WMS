@@ -96,7 +96,7 @@ const selectBatchCategory = (val) => {
 }
 
 const addItem = () => {
-  form.items.push({ inboundType: '', supplierId: '', planDate: '', materialId: '', planQty: 1, unit: '件', warehouseId: '', locationId: '', batchNo: '' })
+  form.items.push({ inboundType: '', supplierId: '', planDate: '', materialId: '', planQty: 1, unit: '件', warehouseId: '', locationId: '', batchNo: '', expiryDate: '' })
 }
 
 const removeItem = index => { form.items.splice(index, 1) }
@@ -186,7 +186,8 @@ const confirmBatchAdd = () => {
     form.items.push({
       materialId: r.materialId, planQty: r.planQty, unit: r.unit || '件',
       inboundType: r.inboundType, supplierId: r.supplierId, planDate: r.planDate,
-      warehouseId: r.warehouseId, locationId: r.locationId, batchNo: r.batchNo
+      warehouseId: r.warehouseId, locationId: r.locationId, batchNo: r.batchNo,
+      expiryDate: r.expiryDate || null
     })
   })
   batchVisible.value = false
@@ -289,6 +290,17 @@ onMounted(async () => { await loadOptions(); await loadDetail() })
       <el-table-column label="批次号" min-width="140">
         <template #default="scope">
           <el-input v-model="scope.row.batchNo" placeholder="不填则自动生成" />
+        </template>
+      </el-table-column>
+      <el-table-column label="有效期至" width="150">
+        <template #default="scope">
+          <el-date-picker
+            v-model="scope.row.expiryDate"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="可选"
+            style="width:100%"
+          />
         </template>
       </el-table-column>
       <el-table-column label="操作" width="80">

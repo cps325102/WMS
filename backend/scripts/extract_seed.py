@@ -112,9 +112,10 @@ def main():
         out.append("")
         total += len(rows)
 
-    users = [("admin", "123456", "系统管理员", "admin"),
-             ("zhangsan", "123456", "张三", "operator"),
-             ("lisi", "123456", "李四", "operator")]
+    # 口令 123456 的 BCrypt 散列（每用户独立盐值；改密码需重新生成散列写入此处）
+    users = [("admin", "$2b$10$msyfMOaUiaK0y9IntnuMXOHvzdDuFpFFG/Hs4HUen71JB7YRt70mK", "系统管理员", "admin"),
+             ("zhangsan", "$2b$10$t8ehNEtLzsuecm8S2sdyW.V4fNnM8kAb0bApZBmk75MF.NKekKJly", "张三", "operator"),
+             ("lisi", "$2b$10$e5vPNhbBgvtZOVKoaGJiE.OJnN1ExOoQo2S90FhEzYdF/FOMuojem", "李四", "operator")]
     out.append(f"-- users: {len(users)} 行")
     for u in users:
         vals = ", ".join("'" + v + "'" for v in u)
